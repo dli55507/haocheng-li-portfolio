@@ -34,29 +34,29 @@
     <header class="detailHero shell">
       <p class="eyebrow" data-reveal>实时图形学 · 独立研发项目</p>
       <h1 data-reveal>实时神经渲染</h1>
-      <p class="lede" data-reveal>一组用 Python 和 Slang 编写的独立实时演示。小型神经网络在场景运行的同时训练，替代光线传输中最昂贵的部分：路径追踪大厅里的反弹光、必须靠模拟才能得到的材质，以及在风暴云内部散射上百次的光。</p>
+      <p class="lede" data-reveal>用 Python 和 Slang 编写的一组实时渲染演示。每个演示都用一个在场景运行时训练的小型神经网络，来估计多次反弹的光照，这部分光照用路径追踪逐帧计算太慢。其中最大的场景是一场海上风暴，云层被闪电照亮。</p>
       <div class="heroActions" data-reveal>
         <a class="btn primary" href="#storm">看海上风暴 ↓</a>
-        <a class="btn" href="#demos">之前的几个演示 ↓</a>
+        <a class="btn" href="#demos">更早的演示 ↓</a>
       </div>
     </header>
 
     <section class="shell" style="padding-top:0">
       <figure style="margin:0" data-reveal>
         <div class="frame"><video data-autoplay muted loop playsinline preload="metadata" poster="../../../media/neural-rendering/storm-above-poster.jpg" aria-label="俯视海上风暴：闪电从内部照亮云层，灯塔光束扫过海面"><source src="../../../media/neural-rendering/storm-above.mp4" type="video/mp4" /></video></div>
-        <figcaption class="caption">海上风暴，在 RTX 4070 Ti 上以 1600×900 实时运行，约 70 帧/秒。云里第一次散射之后的光，全部来自神经缓存。</figcaption>
+        <figcaption class="caption">风暴场景在 RTX 4070 Ti 上以 1600×900 运行，约 70 帧/秒。</figcaption>
       </figure>
     </section>
 
     <section class="shell split">
       <div data-reveal>
-        <p class="eyebrow">思路</p>
-        <h2>只追踪第一次反弹，其余交给网络。</h2>
+        <p class="eyebrow">方法</p>
+        <h2>神经缓存的工作方式</h2>
       </div>
       <div class="prose" data-reveal>
-        <p>实时渲染之所以昂贵，是因为光会反弹很多次。路径追踪要跟踪每一次反弹；在云里，每条光线大约要改变方向一百次，累积几百个采样后画面仍有颗粒。</p>
-        <p>每个演示只把光线跟踪到第一次命中或第一次散射，在那里精确计算直接光，其后的一切都去问一个小网络。网络由特征网格加一个很小的 MLP 组成，在着色器里用手写的反向传播在线训练，所以灯光、云和镜头移动时它都跟得上。</p>
-        <p>每个结果都和同一帧的完整路径追踪参考图对比测量，局限也和数字写在一起。</p>
+        <p>路径追踪会跟踪光的每一次反弹。在云里，一条光线大约要改变方向一百次，所以每个像素即使累积几百个采样，画面仍然有噪点。</p>
+        <p>这些演示只把每条光线跟踪到第一次命中或第一次散射，并在该点计算直接光。之后的反弹从神经缓存中查询，缓存由一个特征网格和一个小型 MLP 组成。缓存在场景运行时于着色器内训练，反向传播是手写的，因此灯光、云和镜头移动时它会随之更新。</p>
+        <p>每个演示都有一个基准脚本，把它的输出与同一帧的路径追踪参考图进行比较。</p>
         <dl class="specs">
           <div><dt>开发工具</dt><dd>Python / Slang (slangpy)</dd></div>
           <div><dt>图形后端</dt><dd>Direct3D 12 / Vulkan</dd></div>
@@ -70,41 +70,41 @@
       <div class="shell">
         <div class="sectionHead" data-reveal>
           <div>
-            <p class="eyebrow">展示场景</p>
+            <p class="eyebrow">主场景</p>
             <h2>海上风暴</h2>
           </div>
         </div>
         <figure style="margin:0 0 72px" data-reveal>
           <div class="frame"><video data-autoplay muted loop playsinline controls preload="metadata" poster="../../../media/neural-rendering/storm-compare-poster.jpg" aria-label="并排对比：同一场风暴，无神经缓存与有神经缓存"><source src="../../../media/neural-rendering/storm-compare.mp4" type="video/mp4" /></video></div>
-          <figcaption class="caption">同一场风暴、同样的闪电。左：只算第一次散射，每帧 2.3 毫秒。右：加上神经缓存，每帧 3.8 毫秒。视频带声音。</figcaption>
+          <figcaption class="caption">左：只计算第一次散射，每帧 2.3 毫秒。右：使用神经缓存，每帧 3.8 毫秒。两边是同一场风暴、同样的闪电。视频带声音。</figcaption>
         </figure>
 
         <div class="split" style="margin-bottom:40px">
           <div data-reveal>
-            <p class="eyebrow">体积光</p>
-            <h2>从内部被照亮的云</h2>
+            <p class="eyebrow">云</p>
+            <h2>云中的多次散射</h2>
           </div>
           <div class="prose" data-reveal>
-        <p>云只散射光而不吸收，所以光进入风暴云后要改变方向几十到几百次才出来。缓存画法把每条光线跟踪到第一次散射，加上从月亮、天空和闪电直接到达那里的光，再向一个哈希网格网络询问所有散射过不止一次的光。</p>
-        <p>在 1280×720 下，这样每帧只需 <strong>3.8 毫秒</strong>，而参考画法一个采样就要 111 毫秒；天空和云的画面与 192 个采样的参考图相差 <strong>6.1%</strong>（六次不同的雷击为 5.4%–8.2%）。不用缓存时，云只显示出应有亮度的 20%–50%。</p>
-        <p>网络只用在云上。海面是由 30 组波叠加的高度场，小岛和灯塔是距离场，它们的光照是普通的直接光。</p>
+        <p>云只散射光而不吸收，所以光在风暴云里要改变方向几十到几百次才会离开。渲染器把每条光线跟踪到第一次散射，再加上从月亮、天空和闪电直接到达该点的光。散射超过一次的光由缓存给出，这里的缓存是一个哈希网格加一个小网络。</p>
+        <p>在 1280×720 下，一帧耗时 <strong>3.8 毫秒</strong>，而路径追踪参考的一个采样需要 111 毫秒。与 192 个采样的参考图相比，天空和云的误差为 <strong>6.1%</strong>，六次不同雷击的误差在 5.4% 到 8.2% 之间。关闭缓存后，云只有正确亮度的 20%–50%。</p>
+        <p>只有云使用了网络。海面是由 30 组波叠加成的高度场，小岛和灯塔是距离场，两者都只用直接光照明。</p>
           </div>
         </div>
         <figure style="margin:0 0 72px" data-reveal>
           <div class="frame"><img src="../../../media/neural-rendering/storm-three-way.jpg" alt="同一个定格瞬间的三种画法：只算第一次散射、神经缓存、完整参考" loading="lazy" /></div>
-          <figcaption class="caption">同一次定格的雷击，三种画法：只算第一次散射、神经缓存、跟踪每次散射的参考。</figcaption>
+          <figcaption class="caption">同一帧的三种渲染方式：只计算第一次散射、神经缓存、路径追踪参考。</figcaption>
         </figure>
 
         <div class="sectionHead" data-reveal>
           <div>
             <p class="eyebrow">闪电</p>
-            <h2>闪烁而不起噪点、不拖影</h2>
+            <h2>闪电的渲染</h2>
           </div>
         </div>
         <div class="features">
-          <article data-reveal><span class="num">01</span><h3>每个光源一张画面</h3><p>每一帧按光源拆开绘制：稳定光、灯塔的灯，以及每道闪电各一张满强度的画面，各自维护自己的累积平均。最终画面是它们的和，其中闪电的画面乘以此刻的强度，所以闪电可以任意闪烁而不会拖影。</p></article>
-          <article data-reveal><span class="num">02</span><h3>闪电提前规划</h3><p>风暴总是提前规划好四道闪电。每道闪电在落下前二到九秒就开始教给缓存，网络还有额外的输入表示闪电的方向、距离以及中间隔了多少云，所以闪光的第一帧就已经干净。</p></article>
-          <article data-reveal><span class="num">03</span><h3>存亮度，不存颜色</h3><p>缓存把月光、天光和闪电的光都存成单纯的亮度，已知的颜色事后再乘上，闪电随距离的衰减也事先除掉。直接存颜色时，薄云里会出现粉色和绿色的斑块。</p></article>
+          <article data-reveal><span class="num">01</span><h3>每个光源单独一张图像</h3><p>每一帧被渲染成几张图像：稳定光源一张，灯塔的灯一张，每道闪电按满强度各一张。每张图像各自做时间累积。合成时把它们相加，并把每道闪电乘以它当前的强度，所以闪电闪烁时不会在累积图像里留下拖影。</p></article>
+          <article data-reveal><span class="num">02</span><h3>闪电提前安排</h3><p>风暴会提前安排好四道闪电。缓存在闪电落下前二到九秒就开始针对它训练，并把闪电的方向、距离以及中间云的厚度作为额外输入。闪光的第一帧就已经是干净的。</p></article>
+          <article data-reveal><span class="num">03</span><h3>缓存只存亮度</h3><p>月光、天光和闪电的光都以亮度值存储。它们的颜色是已知的，在之后再乘上；闪电随距离的衰减在训练前先除掉。早期版本存的是颜色，在薄云里出现了粉色和绿色的斑块。</p></article>
         </div>
       </div>
     </section>
@@ -113,19 +113,19 @@
       <div class="gallery">
         <figure data-reveal>
           <div class="frame"><img src="../../../media/neural-rendering/storm-strike.jpg" alt="闪电落在灯塔小岛旁的海面上" loading="lazy" /></div>
-          <figcaption><strong>从海面看一次雷击</strong><span>落到海面的闪电同时照亮云底、海浪和小岛。</span></figcaption>
+          <figcaption><strong>海面视角的雷击</strong><span>闪电落在小岛附近的海面上，照亮了云底和海浪。</span></figcaption>
         </figure>
         <figure data-reveal>
           <div class="frame"><img src="../../../media/neural-rendering/storm-above.jpg" alt="从高处俯视风暴，灯塔光束掠过海浪" loading="lazy" /></div>
-          <figcaption><strong>俯视</strong><span>三个机位之一。灯塔光束扫过雨和薄雾。</span></figcaption>
+          <figcaption><strong>俯视视角</strong><span>三个机位之一，灯塔的光束穿过雨幕。</span></figcaption>
         </figure>
         <figure data-reveal>
           <div class="frame"><img src="../../../media/neural-rendering/storm-inside.jpg" alt="藏在云里的闪电让风暴云从内部发光" loading="lazy" /></div>
-          <figcaption><strong>云里的闪电</strong><span>没有落到海面的闪电从内部把云照亮。每道闪电都从真正有云的地方发出。</span></figcaption>
+          <figcaption><strong>云内的闪电</strong><span>有些闪电留在云里，从内部把云照亮。</span></figcaption>
         </figure>
         <figure data-reveal>
           <div class="frame"><img src="../../../media/neural-rendering/storm-lighthouse.jpg" alt="从岸边看灯塔和亮着灯的小屋" loading="lazy" /></div>
-          <figcaption><strong>灯塔脚下</strong><span>两次雷击之间：亮着的窗、岸边的灯，以及云边缘的月光。</span></figcaption>
+          <figcaption><strong>灯塔视角</strong><span>两次雷击之间的小岛，可以看到亮着的窗户和岸边的灯。</span></figcaption>
         </figure>
       </div>
     </section>
@@ -134,26 +134,26 @@
       <div class="shell">
         <div class="sectionHead" data-reveal>
           <div>
-            <p class="eyebrow">风暴之前</p>
-            <h2>通向它的四个演示</h2>
+            <p class="eyebrow">更早的演示</p>
+            <h2>大厅、材质展示和云</h2>
           </div>
         </div>
         <div class="gallery wide">
           <figure data-reveal>
             <div class="frame"><img src="../../../media/neural-rendering/hall-compare.jpg" alt="大厅的六个画面，对比有无神经缓存的路径追踪" loading="lazy" /></div>
-            <figcaption><strong>01 · 神经辐射缓存</strong><span>一座路径追踪的大厅：透过彩色玻璃的阳光、金色雕塑和镜面球。镜头移动、每帧一个采样时，一次反弹加缓存与参考图相差 4.0%，而两次反弹的路径追踪相差 18%。清空网络后，光照大约一秒就从全黑重建出来。</span></figcaption>
+            <figcaption><strong>01 · 路径追踪大厅中的辐射缓存</strong><span>大厅里有透过彩色玻璃的阳光、一座金色雕塑和一个镜面球。镜头移动、每帧一个采样时，一次反弹加缓存相对参考图的误差为 4.0%，两次反弹的路径追踪为 18%。网络重置后，光照大约一秒内重新学会。</span></figcaption>
           </figure>
           <figure data-reveal>
             <div class="frame"><img src="../../../media/neural-rendering/materials.jpg" alt="六个材质球分别由参考和网络绘制，以及两者的差" loading="lazy" /></div>
-            <figcaption><strong>02 · 神经材质</strong><span>一个只有 2,851 个权重的网络，加上每种材质一张学习得到的小纹理，模仿六种材质。玉必须靠模拟才能得到：干净的参考需要 34.5 毫秒，网络在张量核心上只要 0.28 毫秒，约为 1/120。对于另外五种有公式的材质，网络在普通着色器里并不更快，文档里也如实写明。</span></figcaption>
+            <figcaption><strong>02 · 材质展示</strong><span>一个 2,851 个权重的网络，加上每种材质一张学习得到的小纹理，可以重现六种材质。玉没有公式，必须靠模拟：干净的参考需要 34.5 毫秒，网络在张量核心上需要 0.28 毫秒。另外五种材质有公式，在普通着色器里网络比公式慢。</span></figcaption>
           </figure>
           <figure data-reveal>
             <div class="frame"><img src="../../../media/neural-rendering/combined-materials.jpg" alt="大厅里的纽结雕塑换上六种学习得到的材质" loading="lazy" /></div>
-            <figcaption><strong>03 · 两者结合</strong><span>雕塑可以在路径追踪的大厅里换上任意一种学习得到的材质。它的每个像素由两个网络共同完成：一个回答材质如何响应光，另一个回答有什么光到达。结果与完整路径追踪的参考相差 1.3%–4.5%。</span></figcaption>
+            <figcaption><strong>03 · 大厅中的学习材质</strong><span>大厅里的雕塑可以使用六种学习材质中的任意一种。一个网络给出材质对光的响应，辐射缓存给出入射光。相对路径追踪参考的误差为 1.3%–4.5%，因材质而异。</span></figcaption>
           </figure>
           <figure data-reveal>
             <div class="frame"><img src="../../../media/neural-rendering/cloud-compare.jpg" alt="同一朵云：一个参考采样、一帧神经缓存、600 个参考采样" loading="lazy" /></div>
-            <figcaption><strong>04 · 物体内部的光</strong><span>一朵飘动的云，和玉雕的 Stanford Dragon。参考画法每条光线要跟踪 86 到 121 次方向改变。云的缓存画法每帧 6.5 毫秒，而参考一个采样要 366 毫秒；稳定后的画面相差 6.5%。</span></figcaption>
+            <figcaption><strong>04 · 云和玉龙</strong><span>一朵云，以及渲染成玉的 Stanford Dragon，两者内部都有光的散射。参考画法每条光线要跟踪 86 到 121 次散射。对于云，缓存画法每帧 6.5 毫秒，参考的一个采样需要 366 毫秒。收敛后的图像误差为 6.5%。</span></figcaption>
           </figure>
         </div>
       </div>
@@ -162,14 +162,14 @@
     <section class="shell">
       <div class="sectionHead" data-reveal>
         <div>
-          <p class="eyebrow">方法</p>
-          <h2>靠测量，不靠目测</h2>
+          <p class="eyebrow">基准测试</p>
+          <h2>这些数字是怎么测的</h2>
         </div>
       </div>
       <div class="features">
-          <article data-reveal><span class="num">01</span><h3>测 GPU，不测队列</h3><p>帧时间是在 GPU 完全执行完之后取的墙上时间。少了这一步，第一版基准测到的只是帧被提交的速度，结果快了约十倍。</p></article>
-          <article data-reveal><span class="num">02</span><h3>颗粒不是误差</h3><p>用不同的随机数把同一条镜头路径飞两遍，就能把噪点和模糊分开。从源头消除颗粒而不是把它模糊掉，使金色雕塑从 23 降到 9、镜面球从 55 降到 3（单位：满亮度的千分之一）。</p></article>
-          <article data-reveal><span class="num">03</span><h3>一道闪电只是一个样本</h3><p>看似稳定在 5% 的数字，在闪电的安排改变后变成了 25%，1,536 个采样的参考图证实是缓存错了。告诉缓存某一点和闪电之间隔了多少云之后，六个时刻回到了 5.4%–8.2%。</p></article>
+          <article data-reveal><span class="num">01</span><h3>帧时间</h3><p>帧时间是等 GPU 把排队的工作全部执行完之后取的实际耗时。基准的第一个版本没有等待，报出的时间短了约十倍。</p></article>
+          <article data-reveal><span class="num">02</span><h3>噪点</h3><p>噪点和误差分开测量：用不同的随机种子把同一条镜头路径渲染两遍，再比较两次的画面。用这个测试，金色雕塑上的噪点从 23 降到 9，镜面球从 55 降到 3（单位为满亮度的千分之一）。</p></article>
+          <article data-reveal><span class="num">03</span><h3>闪电</h3><p>误差取决于测的是哪几道闪电。闪电的安排改动之后，原本约 5% 的误差升到了 25%，1,536 个采样的参考图表明问题出在缓存。把某一点与闪电之间云的厚度加为缓存的输入后，六个时刻的误差回到 5.4%–8.2%。</p></article>
       </div>
     </section>
   </main>

@@ -34,29 +34,29 @@
     <header class="detailHero shell">
       <p class="eyebrow" data-reveal>リアルタイムグラフィックス · 個人研究開発</p>
       <h1 data-reveal>リアルタイム・ニューラルレンダリング</h1>
-      <p class="lede" data-reveal>Python と Slang で書いた、単体で動くリアルタイムデモ集です。シーンの実行中に学習する小さなニューラルネットワークが、光輸送の中で最もコストの高い部分を肩代わりします。パストレースしたホールの間接光、シミュレーションでしか得られないマテリアル、そして嵐の雲の中で百回も散乱する光です。</p>
+      <p class="lede" data-reveal>Python と Slang で書いたリアルタイムレンダリングのデモ集です。どのデモも、シーンの実行中に学習する小さなニューラルネットワークを使い、毎フレームのパストレーシングでは遅すぎる多重反射の照明を推定します。最も大きなシーンは、稲妻が雲を照らす嵐の海です。</p>
       <div class="heroActions" data-reveal>
         <a class="btn primary" href="#storm">嵐を見る ↓</a>
-        <a class="btn" href="#demos">それまでのデモ ↓</a>
+        <a class="btn" href="#demos">以前のデモ ↓</a>
       </div>
     </header>
 
     <section class="shell" style="padding-top:0">
       <figure style="margin:0" data-reveal>
         <div class="frame"><video data-autoplay muted loop playsinline preload="metadata" poster="../../../media/neural-rendering/storm-above-poster.jpg" aria-label="上空から見た嵐の海。稲妻が雲を内側から照らし、灯台の光が海面をなぞる"><source src="../../../media/neural-rendering/storm-above.mp4" type="video/mp4" /></video></div>
-        <figcaption class="caption">嵐の海。RTX 4070 Ti で 1600×900、約 70 fps でリアルタイムに動作します。雲の中の、最初の散乱より先の光はニューラルキャッシュが答えています。</figcaption>
+        <figcaption class="caption">嵐のシーン。RTX 4070 Ti、1600×900 で約 70 fps で動作します。</figcaption>
       </figure>
     </section>
 
     <section class="shell split">
       <div data-reveal>
-        <p class="eyebrow">考え方</p>
-        <h2>最初の一回だけ追跡し、残りは学習させる。</h2>
+        <p class="eyebrow">手法</p>
+        <h2>ニューラルキャッシュの仕組み</h2>
       </div>
       <div class="prose" data-reveal>
-        <p>リアルタイムレンダリングが重いのは、光が何度も跳ね返るからです。パストレーサーはすべての反射を追跡します。雲の中では 1 本のレイにつき約百回の方向転換になり、数百サンプル重ねても画像にはまだ粒状感が残ります。</p>
-        <p>各デモでは、レイを最初のヒットまたは最初の散乱までだけ追跡し、そこでの直接光を正確に計算して、その先はすべて小さなネットワークに尋ねます。ネットワークは特徴グリッドと小さな MLP からなり、手書きの誤差逆伝播によってシェーダー内でオンライン学習するので、ライトや雲、カメラが動いても追従します。</p>
-        <p>すべての結果は、同じフレームを完全にパストレースしたリファレンスと比較して計測し、限界も数値と並べて記録しています。</p>
+        <p>パストレーサーは光の反射を一回ずつすべて追跡します。雲の中ではレイが約百回向きを変えるため、1 ピクセルあたり数百サンプルを使っても画像にはノイズが残ります。</p>
+        <p>これらのデモでは、各レイを最初のヒットまたは最初の散乱までだけ追跡し、その点で直接光を計算します。それ以降の反射はニューラルキャッシュから取得します。キャッシュは特徴グリッドと小さな MLP で構成されています。学習はシーンの実行中にシェーダー内で行い、誤差逆伝播は手書きで実装しているので、ライトや雲、カメラが動くとキャッシュも更新されます。</p>
+        <p>各デモにはベンチマークスクリプトがあり、同じフレームをパストレースしたリファレンスと出力を比較します。</p>
         <dl class="specs">
           <div><dt>使用技術</dt><dd>Python / Slang (slangpy)</dd></div>
           <div><dt>バックエンド</dt><dd>Direct3D 12 / Vulkan</dd></div>
@@ -70,41 +70,41 @@
       <div class="shell">
         <div class="sectionHead" data-reveal>
           <div>
-            <p class="eyebrow">ショーケース</p>
+            <p class="eyebrow">メインシーン</p>
             <h2>嵐の海</h2>
           </div>
         </div>
         <figure style="margin:0 0 72px" data-reveal>
           <div class="frame"><video data-autoplay muted loop playsinline controls preload="metadata" poster="../../../media/neural-rendering/storm-compare-poster.jpg" aria-label="同じ嵐の比較：ニューラルキャッシュなしとあり"><source src="../../../media/neural-rendering/storm-compare.mp4" type="video/mp4" /></video></div>
-          <figcaption class="caption">同じ嵐、同じ稲妻。左：最初の散乱のみ、1 フレーム 2.3 ms。右：ニューラルキャッシュあり、1 フレーム 3.8 ms。この動画には音声があります。</figcaption>
+          <figcaption class="caption">左：最初の散乱のみ、1 フレーム 2.3 ms。右：ニューラルキャッシュあり、1 フレーム 3.8 ms。左右とも同じ嵐、同じ稲妻です。動画には音声があります。</figcaption>
         </figure>
 
         <div class="split" style="margin-bottom:40px">
           <div data-reveal>
-            <p class="eyebrow">ボリュームライティング</p>
-            <h2>内側から照らされる雲</h2>
+            <p class="eyebrow">雲</p>
+            <h2>雲の中の多重散乱</h2>
           </div>
           <div class="prose" data-reveal>
-        <p>雲は光を吸収せずに散乱させるため、嵐の雲に入った光は出ていくまでに数十回から数百回も向きを変えます。キャッシュ方式では各レイを最初の散乱まで追跡し、月・空・稲妻からそこへ直接届く光を加え、二回以上散乱した光はすべてハッシュグリッドのネットワークに尋ねます。</p>
-        <p>1280×720 で <strong>1 フレーム 3.8 ms</strong>。リファレンスは 1 サンプルに 111 ms かかります。空と雲の誤差は 192 サンプルのリファレンスに対して <strong>6.1%</strong>（異なる六つの落雷で 5.4〜8.2%）です。キャッシュなしでは、雲は本来の明るさの 20〜50% しか表示されません。</p>
-        <p>ネットワークを使うのは雲だけです。海は 30 本の波列を重ねたハイトフィールド、島と灯台は距離フィールドで、それらのライティングは通常の直接光です。</p>
+        <p>雲は光を吸収せずに散乱させるため、嵐の雲の中の光は、外に出るまでに数十回から数百回向きを変えます。レンダラーは各レイを最初の散乱まで追跡し、月・空・稲妻からその点に直接届く光を加えます。二回以上散乱した光はキャッシュから取得します。ここでのキャッシュは、ハッシュグリッドと小さなネットワークです。</p>
+        <p>1280×720 で 1 フレームは <strong>3.8 ms</strong> です。パストレースのリファレンスは 1 サンプルに 111 ms かかります。192 サンプルのリファレンスと比べた空と雲の誤差は <strong>6.1%</strong> で、六つの異なる落雷では 5.4% から 8.2% の範囲でした。キャッシュを切ると、雲は正しい明るさの 20〜50% にしかなりません。</p>
+        <p>ネットワークを使うのは雲だけです。海は 30 本の波列を重ねたハイトフィールド、島と灯台は距離フィールドで、どちらも直接光だけで照らしています。</p>
           </div>
         </div>
         <figure style="margin:0 0 72px" data-reveal>
           <div class="frame"><img src="../../../media/neural-rendering/storm-three-way.jpg" alt="同じ瞬間を三通りに描画：最初の散乱のみ、ニューラルキャッシュ、完全なリファレンス" loading="lazy" /></div>
-          <figcaption class="caption">静止させた一つの落雷を三通りに描画：最初の散乱のみ、ニューラルキャッシュ、すべての散乱を追跡するリファレンス。</figcaption>
+          <figcaption class="caption">同じフレームを三通りに描画したもの：最初の散乱のみ、ニューラルキャッシュ、パストレースのリファレンス。</figcaption>
         </figure>
 
         <div class="sectionHead" data-reveal>
           <div>
             <p class="eyebrow">稲妻</p>
-            <h2>ノイズも遅れもない閃光</h2>
+            <h2>稲妻の描画</h2>
           </div>
         </div>
         <div class="features">
-          <article data-reveal><span class="num">01</span><h3>光源ごとに一枚の画像</h3><p>各フレームを光源ごとに分けて描画します。定常光、灯台のランプ、そして稲妻ごとに最大強度の画像を一枚ずつ持ち、それぞれが独自の移動平均を保ちます。最終フレームはそれらの和で、稲妻の画像にはその瞬間の強さを掛けるので、閃光は尾を引かずに自由に明滅できます。</p></article>
-          <article data-reveal><span class="num">02</span><h3>稲妻は事前に計画する</h3><p>嵐は常に四本先まで稲妻を計画します。キャッシュは落雷の 2〜9 秒前から各稲妻を学習し、稲妻の方向、距離、間にある雲の量を追加入力として受け取るので、閃光の最初のフレームからすでにきれいです。</p></article>
-          <article data-reveal><span class="num">03</span><h3>色ではなく明るさを保存</h3><p>キャッシュは月光・天空光・稲妻の光を単純な明るさとして保存し、既知の色は後から掛け、稲妻の距離減衰はあらかじめ割っておきます。色をそのまま保存すると、薄い雲にピンクや緑のまだらが出ました。</p></article>
+          <article data-reveal><span class="num">01</span><h3>光源ごとに別の画像</h3><p>各フレームは複数の画像として描画します。定常光に一枚、灯台のランプに一枚、稲妻には一本ごとに最大強度で一枚です。画像ごとに時間方向の蓄積を行います。合成するときは、各稲妻にその時点の強さを掛けてから足し合わせるので、稲妻が明滅しても蓄積画像に尾が残りません。</p></article>
+          <article data-reveal><span class="num">02</span><h3>稲妻は事前にスケジュールする</h3><p>嵐は稲妻を四本先までスケジュールします。キャッシュは落雷の 2〜9 秒前からその稲妻について学習を始め、稲妻の方向、距離、間にある雲の量を追加の入力として受け取ります。閃光の最初のフレームから、すでにきれいな画像になっています。</p></article>
+          <article data-reveal><span class="num">03</span><h3>キャッシュには明るさだけを保存</h3><p>月光、天空光、稲妻の光は明るさの値として保存します。色は分かっているので後から掛け、稲妻の距離による減衰は学習の前に割っておきます。以前のバージョンでは色を保存していて、薄い雲にピンクや緑のまだらが出ていました。</p></article>
         </div>
       </div>
     </section>
@@ -113,19 +113,19 @@
       <div class="gallery">
         <figure data-reveal>
           <div class="frame"><img src="../../../media/neural-rendering/storm-strike.jpg" alt="灯台の島のそばの海に落ちる稲妻" loading="lazy" /></div>
-          <figcaption><strong>海面から見た落雷</strong><span>海に落ちる稲妻が、雲底・うねり・島を一度に照らします。</span></figcaption>
+          <figcaption><strong>海面から見た落雷</strong><span>稲妻が島の近くの海面に落ち、雲底と波を照らしています。</span></figcaption>
         </figure>
         <figure data-reveal>
           <div class="frame"><img src="../../../media/neural-rendering/storm-above.jpg" alt="上空から見た嵐。灯台の光が波を横切る" loading="lazy" /></div>
-          <figcaption><strong>上空から</strong><span>三つの視点のうちの一つ。灯台の光が雨ともやの中を走ります。</span></figcaption>
+          <figcaption><strong>上空からの視点</strong><span>三つのカメラ位置の一つ。灯台の光が雨の中を通っています。</span></figcaption>
         </figure>
         <figure data-reveal>
           <div class="frame"><img src="../../../media/neural-rendering/storm-inside.jpg" alt="中に隠れた稲妻で内側から光る嵐の雲" loading="lazy" /></div>
-          <figcaption><strong>雲の中の稲妻</strong><span>海まで届かない稲妻は、雲を内側から照らします。どの稲妻も実際に雲のある場所から始まります。</span></figcaption>
+          <figcaption><strong>雲の中の稲妻</strong><span>一部の稲妻は雲の中にとどまり、雲を内側から照らします。</span></figcaption>
         </figure>
         <figure data-reveal>
           <div class="frame"><img src="../../../media/neural-rendering/storm-lighthouse.jpg" alt="岸から見た灯台と灯りのともる小屋" loading="lazy" /></div>
-          <figcaption><strong>灯台のふもと</strong><span>落雷の合間。灯りのともる窓、岸辺のランプ、雲の縁の月明かり。</span></figcaption>
+          <figcaption><strong>灯台の視点</strong><span>落雷の合間の島。灯りのついた窓と岸辺のランプが見えます。</span></figcaption>
         </figure>
       </div>
     </section>
@@ -134,26 +134,26 @@
       <div class="shell">
         <div class="sectionHead" data-reveal>
           <div>
-            <p class="eyebrow">嵐の前に</p>
-            <h2>そこへ至る四つのデモ</h2>
+            <p class="eyebrow">以前のデモ</p>
+            <h2>ホール、マテリアルギャラリー、雲</h2>
           </div>
         </div>
         <div class="gallery wide">
           <figure data-reveal>
             <div class="frame"><img src="../../../media/neural-rendering/hall-compare.jpg" alt="ホールの六つの画像。ニューラルキャッシュの有無でパストレーシングを比較" loading="lazy" /></div>
-            <figcaption><strong>01 · ニューラル放射輝度キャッシュ</strong><span>パストレースしたホール。ステンドグラス越しの日光、金の彫刻、ミラーボールがあります。カメラを動かしながら 1 フレーム 1 サンプルで、1 バウンス + キャッシュはリファレンスとの誤差 4.0%、2 バウンスのパストレーシングは 18% です。ネットワークを消去しても、ライティングは約 1 秒で真っ暗な状態から再構築されます。</span></figcaption>
+            <figcaption><strong>01 · パストレースしたホールの放射輝度キャッシュ</strong><span>ステンドグラス越しの日光、金の彫刻、ミラーボールのあるホールです。カメラを動かしながら 1 フレーム 1 サンプルで描画すると、1 バウンス + キャッシュのリファレンスに対する誤差は 4.0%、2 バウンスのパストレーシングは 18% です。ネットワークをリセットしても、照明は約 1 秒で学習し直されます。</span></figcaption>
           </figure>
           <figure data-reveal>
             <div class="frame"><img src="../../../media/neural-rendering/materials.jpg" alt="リファレンスとネットワークで描いた六つのマテリアル球と、その差分" loading="lazy" /></div>
-            <figcaption><strong>02 · ニューラルマテリアル</strong><span>重み 2,851 個のネットワーク一つと、マテリアルごとの小さな学習済みテクスチャで、六種類のマテリアルを模倣します。シミュレーションが必要な翡翠では、きれいなリファレンスが 34.5 ms、ネットワークはテンソルコア上で 0.28 ms、約 120 分の 1 です。数式で書ける五つのマテリアルでは、通常のシェーダーではネットワークのほうが速いわけではなく、そのこともドキュメントに明記しています。</span></figcaption>
+            <figcaption><strong>02 · マテリアルギャラリー</strong><span>重み 2,851 個のネットワーク一つと、マテリアルごとの小さな学習済みテクスチャで、六種類のマテリアルを再現します。翡翠には数式がなく、シミュレーションが必要です。きれいなリファレンスは 34.5 ms、ネットワークはテンソルコア上で 0.28 ms です。残りの五つには数式があり、通常のシェーダーではネットワークのほうが数式より遅くなります。</span></figcaption>
           </figure>
           <figure data-reveal>
             <div class="frame"><img src="../../../media/neural-rendering/combined-materials.jpg" alt="ホールの結び目の彫刻を六種類の学習済みマテリアルで表示" loading="lazy" /></div>
-            <figcaption><strong>03 · 二つを組み合わせる</strong><span>パストレースしたホールの中で、彫刻に学習済みマテリアルのどれでも着せられます。各ピクセルで二つのネットワークが働きます。一つはマテリアルが光にどう応えるかを、もう一つはどんな光が届くかを答えます。結果は、完全にパストレースしたリファレンスとの誤差 1.3〜4.5% です。</span></figcaption>
+            <figcaption><strong>03 · ホールでの学習済みマテリアル</strong><span>ホールの彫刻には、六つの学習済みマテリアルのどれでも使えます。一つのネットワークがマテリアルの光への応答を、放射輝度キャッシュが入射光を与えます。パストレースのリファレンスに対する誤差は、マテリアルによって 1.3〜4.5% です。</span></figcaption>
           </figure>
           <figure data-reveal>
             <div class="frame"><img src="../../../media/neural-rendering/cloud-compare.jpg" alt="同じ雲：リファレンス 1 サンプル、ニューラルキャッシュ 1 フレーム、リファレンス 600 サンプル" loading="lazy" /></div>
-            <figcaption><strong>04 · 物体の内部の光</strong><span>漂う雲と、翡翠で彫った Stanford Dragon。リファレンスは 1 本のレイにつき 86〜121 回の方向転換を追跡します。雲のキャッシュ方式は 1 フレーム 6.5 ms、リファレンスは 1 サンプル 366 ms で、収束後の画像の誤差は 6.5% です。</span></figcaption>
+            <figcaption><strong>04 · 雲と翡翠のドラゴン</strong><span>雲と、翡翠として描画した Stanford Dragon です。どちらも内部で光が散乱します。リファレンスは 1 本のレイにつき 86〜121 回の散乱を追跡します。雲では、キャッシュ方式が 1 フレーム 6.5 ms、リファレンスが 1 サンプル 366 ms です。収束した画像の誤差は 6.5% です。</span></figcaption>
           </figure>
         </div>
       </div>
@@ -162,14 +162,14 @@
     <section class="shell">
       <div class="sectionHead" data-reveal>
         <div>
-          <p class="eyebrow">方法</p>
-          <h2>目視ではなく、計測する</h2>
+          <p class="eyebrow">ベンチマーク</p>
+          <h2>数値の計測方法</h2>
         </div>
       </div>
       <div class="features">
-          <article data-reveal><span class="num">01</span><h3>キューではなく GPU を計る</h3><p>フレーム時間は、GPU の処理が完全に終わるのを待ってから計った実時間です。この手順がないと、最初のベンチマークはフレームをキューに積む速さを計ってしまい、約 10 倍も速い値が出ました。</p></article>
-          <article data-reveal><span class="num">02</span><h3>粒状感は誤差ではない</h3><p>同じカメラ経路を異なる乱数で二回飛ばすと、ノイズとぼけを切り分けられます。粒状感をぼかすのではなく発生源で取り除くことで、金の彫刻は 23 から 9 に、ミラーボールは 55 から 3 になりました（単位は最大輝度の千分の一）。</p></article>
-          <article data-reveal><span class="num">03</span><h3>稲妻一本はサンプル一つ</h3><p>5% で落ち着いたように見えた数値は、稲妻のスケジュールを変えると 25% になり、1,536 サンプルのリファレンスでキャッシュ側の誤りだと確認できました。ある点と稲妻の間にある雲の量をキャッシュに伝えることで、六つの時点は 5.4〜8.2% に戻りました。</p></article>
+          <article data-reveal><span class="num">01</span><h3>フレーム時間</h3><p>フレーム時間は、GPU がキューにある処理をすべて終えた後に計った実時間です。ベンチマークの最初のバージョンはこの待機をしておらず、約 10 倍短い時間を報告していました。</p></article>
+          <article data-reveal><span class="num">02</span><h3>ノイズ</h3><p>ノイズは誤差とは別に計測します。同じカメラ経路を異なる乱数シードで二回描画し、フレームを比較します。この方法で、金の彫刻のノイズは 23 から 9 に、ミラーボールは 55 から 3 に下がりました（最大輝度の千分の一単位）。</p></article>
+          <article data-reveal><span class="num">03</span><h3>稲妻</h3><p>誤差は、どの稲妻で計測するかによって変わります。稲妻のスケジュールを変更した後、約 5% だった誤差が 25% に上がり、1,536 サンプルのリファレンスでキャッシュ側に原因があると分かりました。ある点と稲妻の間にある雲の量をキャッシュの入力に加えると、六つの時点での誤差は 5.4〜8.2% になりました。</p></article>
       </div>
     </section>
   </main>

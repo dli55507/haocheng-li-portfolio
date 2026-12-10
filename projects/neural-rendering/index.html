@@ -34,29 +34,29 @@
     <header class="detailHero shell">
       <p class="eyebrow" data-reveal>Real-time graphics · Independent R&amp;D</p>
       <h1 data-reveal>Real-Time Neural Rendering</h1>
-      <p class="lede" data-reveal>A set of standalone real-time demos in Python and Slang. Small neural networks, trained while the scene runs, stand in for the most expensive part of light transport: bounced light in a path-traced hall, materials that have to be simulated, and light that scatters a hundred times inside storm clouds.</p>
+      <p class="lede" data-reveal>Real-time rendering demos written in Python and Slang. Each one uses a small neural network, trained while the scene runs, to estimate the multi-bounce lighting that is too slow to path trace every frame. The largest scene is a storm at sea with clouds lit by lightning.</p>
       <div class="heroActions" data-reveal>
         <a class="btn primary" href="#storm">See the storm ↓</a>
-        <a class="btn" href="#demos">The demos before it ↓</a>
+        <a class="btn" href="#demos">Earlier demos ↓</a>
       </div>
     </header>
 
     <section class="shell" style="padding-top:0">
       <figure style="margin:0" data-reveal>
         <div class="frame"><video data-autoplay muted loop playsinline preload="metadata" poster="../../media/neural-rendering/storm-above-poster.jpg" aria-label="A storm at sea seen from above: lightning lights the clouds from inside while a lighthouse beam sweeps the water"><source src="../../media/neural-rendering/storm-above.mp4" type="video/mp4" /></video></div>
-        <figcaption class="caption">Storm at sea, running live at about 70 fps at 1600×900 on an RTX 4070 Ti. Past the first scattering, the light in the clouds comes from a neural cache.</figcaption>
+        <figcaption class="caption">The storm scene running at about 70 fps at 1600×900 on an RTX 4070 Ti.</figcaption>
       </figure>
     </section>
 
     <section class="shell split">
       <div data-reveal>
-        <p class="eyebrow">The idea</p>
-        <h2>Trace the first bounce. Learn the rest.</h2>
+        <p class="eyebrow">Approach</p>
+        <h2>How the neural cache works</h2>
       </div>
       <div class="prose" data-reveal>
-        <p>Light that bounces many times is what makes real-time rendering expensive. A path tracer follows every bounce; inside a cloud that is about a hundred changes of direction per ray, and the picture is still grainy after hundreds of samples.</p>
-        <p>Each demo follows a ray only to its first hit or first scattering, computes the direct light there exactly, and asks a small network for everything after it. The network is a feature grid feeding a tiny MLP, trained online in the shader with hand-written backpropagation, so it keeps up while lights, clouds, and the camera move.</p>
-        <p>Every result is measured against a fully path-traced reference of the same frame, and the limits are written down next to the numbers.</p>
+        <p>A path tracer follows light through every bounce. Inside a cloud a ray changes direction about a hundred times, so even a few hundred samples per pixel still give a noisy image.</p>
+        <p>These demos follow each ray only to its first hit or first scattering and compute the direct light at that point. The remaining bounces are looked up in a neural cache, which is a feature grid feeding a small MLP. The cache is trained in the shader while the scene runs, with hand-written backpropagation, so it updates as the lights, clouds, and camera move.</p>
+        <p>Each demo has a benchmark script that compares its output with a path-traced reference of the same frame.</p>
         <dl class="specs">
           <div><dt>Built with</dt><dd>Python / Slang (slangpy)</dd></div>
           <div><dt>Backends</dt><dd>Direct3D 12 / Vulkan</dd></div>
@@ -70,41 +70,41 @@
       <div class="shell">
         <div class="sectionHead" data-reveal>
           <div>
-            <p class="eyebrow">Showcase</p>
+            <p class="eyebrow">Main scene</p>
             <h2>Storm at sea</h2>
           </div>
         </div>
         <figure style="margin:0 0 72px" data-reveal>
           <div class="frame"><video data-autoplay muted loop playsinline controls preload="metadata" poster="../../media/neural-rendering/storm-compare-poster.jpg" aria-label="Side by side: the same storm without the neural cache and with it"><source src="../../media/neural-rendering/storm-compare.mp4" type="video/mp4" /></video></div>
-          <figcaption class="caption">The same storm and the same bolts. Left: first scattering only, 2.3 ms a frame. Right: with the neural cache, 3.8 ms a frame. The clip has sound.</figcaption>
+          <figcaption class="caption">Left: first scattering only, 2.3 ms per frame. Right: with the neural cache, 3.8 ms per frame. Both sides show the same storm and the same lightning. The clip has sound.</figcaption>
         </figure>
 
         <div class="split" style="margin-bottom:40px">
           <div data-reveal>
-            <p class="eyebrow">Volumetric light</p>
-            <h2>Clouds lit from inside</h2>
+            <p class="eyebrow">Clouds</p>
+            <h2>Multiple scattering in the clouds</h2>
           </div>
           <div class="prose" data-reveal>
-        <p>Cloud scatters light without absorbing it, so light entering a storm cloud changes direction dozens to hundreds of times before it leaves. The cache view follows each ray to its first scattering, adds the light arriving straight from the moon, the sky, and the bolts, and asks a hash-grid network for everything that scattered more than once.</p>
-        <p>At 1280×720 that takes <strong>3.8 ms a frame</strong>, against 111 ms for a single reference sample, and lands <strong>6.1% off</strong> a 192-sample reference on sky and clouds (5.4–8.2% across six different strikes). Without the cache the clouds show only 20–50% of the light they should.</p>
-        <p>The network is used for the clouds only. The sea is a height field of 30 wave trains, the island and lighthouse are a distance field, and their lighting is ordinary direct light.</p>
+        <p>Cloud scatters light without absorbing it, so light inside a storm cloud changes direction dozens to hundreds of times before it leaves. The renderer follows each ray to its first scattering and adds the light that reaches that point directly from the moon, the sky, and the lightning. Light that has scattered more than once comes from the cache, which here is a hash grid and a small network.</p>
+        <p>At 1280×720 a frame takes <strong>3.8 ms</strong>. One sample of the path-traced reference takes 111 ms. Compared with a 192-sample reference, the error on sky and clouds is <strong>6.1%</strong>, and between 5.4% and 8.2% for six different lightning strikes. With the cache turned off, the clouds reach only 20–50% of the correct brightness.</p>
+        <p>Only the clouds use the network. The sea is a height field made of 30 wave trains, and the island and lighthouse are a distance field. Both are lit with direct light.</p>
           </div>
         </div>
         <figure style="margin:0 0 72px" data-reveal>
           <div class="frame"><img src="../../media/neural-rendering/storm-three-way.jpg" alt="The same frozen moment drawn three ways: first scattering only, neural cache, and the full reference" loading="lazy" /></div>
-          <figcaption class="caption">One frozen strike, drawn three ways: first scattering only, the neural cache, and the reference that follows every scattering.</figcaption>
+          <figcaption class="caption">One frame rendered three ways: first scattering only, the neural cache, and the path-traced reference.</figcaption>
         </figure>
 
         <div class="sectionHead" data-reveal>
           <div>
             <p class="eyebrow">Lightning</p>
-            <h2>A flash with no noise and no lag</h2>
+            <h2>Rendering the lightning</h2>
           </div>
         </div>
         <div class="features">
-          <article data-reveal><span class="num">01</span><h3>One picture per light</h3><p>Each frame is drawn split by light source: steady light, the lighthouse lamp, and one picture per bolt at full strength, each with its own running average. The final frame is their sum, with the bolts scaled by this instant’s strength, so a flash can flicker freely without smearing.</p></article>
-          <article data-reveal><span class="num">02</span><h3>Bolts are planned ahead</h3><p>The storm plans four bolts ahead. The cache is taught each one two to nine seconds before it strikes, with extra inputs for the bolt’s direction, its distance, and how much cloud lies in between, so the first frame of a flash is already clean.</p></article>
-          <article data-reveal><span class="num">03</span><h3>Brightness, not colour</h3><p>The cache stores moonlight, skylight, and bolt light as plain brightnesses, with the known colours applied afterwards and the bolt’s distance fall-off divided out. Storing colours directly gave pink and green blotches in thin cloud.</p></article>
+          <article data-reveal><span class="num">01</span><h3>A separate image for each light</h3><p>Each frame is rendered as several images: one for the steady lights, one for the lighthouse lamp, and one for each lightning bolt at full strength. Each image has its own temporal accumulation. They are added together with each bolt scaled by its current strength, so a bolt can flicker without leaving a trail in the accumulated image.</p></article>
+          <article data-reveal><span class="num">02</span><h3>Bolts are scheduled in advance</h3><p>The storm schedules four bolts ahead of time. The cache starts training on a bolt two to nine seconds before it strikes, and takes the bolt’s direction, its distance, and the amount of cloud in between as extra inputs. The first frame of a flash is already clean.</p></article>
+          <article data-reveal><span class="num">03</span><h3>The cache stores brightness only</h3><p>Moonlight, skylight, and lightning are stored as brightness values. Their colours are known and are applied afterwards, and the lightning’s fall-off with distance is divided out before training. An earlier version stored colours and produced pink and green blotches in thin cloud.</p></article>
         </div>
       </div>
     </section>
@@ -113,19 +113,19 @@
       <div class="gallery">
         <figure data-reveal>
           <div class="frame"><img src="../../media/neural-rendering/storm-strike.jpg" alt="Lightning striking the sea beside the lighthouse island" loading="lazy" /></div>
-          <figcaption><strong>A strike, seen from the water</strong><span>A bolt to the sea lights the cloud base, the swell, and the island at once.</span></figcaption>
+          <figcaption><strong>Lightning strike at sea level</strong><span>A bolt hits the water near the island and lights the cloud base and the waves.</span></figcaption>
         </figure>
         <figure data-reveal>
           <div class="frame"><img src="../../media/neural-rendering/storm-above.jpg" alt="The storm seen from above, with the lighthouse beam crossing the waves" loading="lazy" /></div>
-          <figcaption><strong>From above</strong><span>One of three viewpoints. The lighthouse beam sweeps through rain and haze.</span></figcaption>
+          <figcaption><strong>View from above</strong><span>One of the three camera positions, with the lighthouse beam passing through the rain.</span></figcaption>
         </figure>
         <figure data-reveal>
           <div class="frame"><img src="../../media/neural-rendering/storm-inside.jpg" alt="Storm clouds glowing from a bolt hidden inside them" loading="lazy" /></div>
-          <figcaption><strong>A bolt inside the clouds</strong><span>Bolts that never reach the sea light the cloud from within. Every bolt starts inside real cloud.</span></figcaption>
+          <figcaption><strong>Lightning inside the clouds</strong><span>Some bolts stay inside the clouds and light them from within.</span></figcaption>
         </figure>
         <figure data-reveal>
           <div class="frame"><img src="../../media/neural-rendering/storm-lighthouse.jpg" alt="The lighthouse and its lit cottage seen from the shore" loading="lazy" /></div>
-          <figcaption><strong>Under the lighthouse</strong><span>Lit windows, a shore lamp, and moonlight on the cloud edges between strikes.</span></figcaption>
+          <figcaption><strong>Lighthouse view</strong><span>The island between strikes, with the lit windows and the shore lamp.</span></figcaption>
         </figure>
       </div>
     </section>
@@ -134,26 +134,26 @@
       <div class="shell">
         <div class="sectionHead" data-reveal>
           <div>
-            <p class="eyebrow">Before the storm</p>
-            <h2>Four demos that led there</h2>
+            <p class="eyebrow">Earlier demos</p>
+            <h2>The hall, the material gallery, and the cloud</h2>
           </div>
         </div>
         <div class="gallery wide">
           <figure data-reveal>
             <div class="frame"><img src="../../media/neural-rendering/hall-compare.jpg" alt="Six views of the hall comparing path tracing with and without the neural cache" loading="lazy" /></div>
-            <figcaption><strong>01 · Neural radiance cache</strong><span>A path-traced hall with sunlight through stained glass, a gold sculpture, and a mirror ball. With the camera moving at one sample per frame, one bounce plus the cache is 4.0% off the reference where two-bounce path tracing is 18%. Wipe the network and the lighting rebuilds from black in about a second.</span></figcaption>
+            <figcaption><strong>01 · Radiance cache in a path-traced hall</strong><span>A hall with sunlight through stained glass, a gold sculpture, and a mirror ball. With the camera moving at one sample per frame, one bounce plus the cache has 4.0% error against the reference, and two-bounce path tracing has 18%. After the network is reset, the lighting is relearned in about a second.</span></figcaption>
           </figure>
           <figure data-reveal>
             <div class="frame"><img src="../../media/neural-rendering/materials.jpg" alt="Six material balls drawn by the reference and by the network, with their difference" loading="lazy" /></div>
-            <figcaption><strong>02 · Neural materials</strong><span>One network of 2,851 weights, plus a small learned texture per material, imitates six materials. For jade, which has to be simulated, a clean reference takes 34.5 ms and the network 0.28 ms on tensor cores, about 120 times less. For the five materials that have a formula the network is not faster in a plain shader, and the write-up says so.</span></figcaption>
+            <figcaption><strong>02 · Material gallery</strong><span>One network with 2,851 weights and a small learned texture per material reproduces six materials. Jade has no formula and has to be simulated: a clean reference takes 34.5 ms, and the network takes 0.28 ms on tensor cores. The other five materials have formulas, and for those the network is slower than the formula in a plain shader.</span></figcaption>
           </figure>
           <figure data-reveal>
             <div class="frame"><img src="../../media/neural-rendering/combined-materials.jpg" alt="The knot sculpture in the hall in six learned materials" loading="lazy" /></div>
-            <figcaption><strong>03 · Both together</strong><span>The sculpture wears any of the learned materials inside the path-traced hall. Two networks work on each of its pixels: one says how the material answers light, the other what light arrives. The result is 1.3–4.5% off a fully path-traced reference.</span></figcaption>
+            <figcaption><strong>03 · Learned materials in the hall</strong><span>The sculpture in the hall can use any of the six learned materials. One network gives the material’s response to light and the radiance cache gives the incoming light. The error against a path-traced reference is 1.3–4.5%, depending on the material.</span></figcaption>
           </figure>
           <figure data-reveal>
             <div class="frame"><img src="../../media/neural-rendering/cloud-compare.jpg" alt="A cloud drawn with one reference sample, one neural cache frame, and 600 reference samples" loading="lazy" /></div>
-            <figcaption><strong>04 · Light inside things</strong><span>A drifting cloud and the Stanford dragon carved in jade. The reference follows 86 to 121 changes of direction per ray. The cloud’s cache view takes 6.5 ms a frame against 366 ms for one reference sample, and its settled picture is 6.5% off.</span></figcaption>
+            <figcaption><strong>04 · Cloud and jade dragon</strong><span>A cloud and the Stanford dragon rendered as jade, both with light scattering inside them. The reference follows 86 to 121 scatterings per ray. For the cloud, the cache view takes 6.5 ms per frame and one reference sample takes 366 ms. The converged image has 6.5% error.</span></figcaption>
           </figure>
         </div>
       </div>
@@ -162,14 +162,14 @@
     <section class="shell">
       <div class="sectionHead" data-reveal>
         <div>
-          <p class="eyebrow">Method</p>
-          <h2>Measured, not eyeballed</h2>
+          <p class="eyebrow">Benchmarks</p>
+          <h2>How the numbers were measured</h2>
         </div>
       </div>
       <div class="features">
-          <article data-reveal><span class="num">01</span><h3>Time the GPU, not the queue</h3><p>Frame times are wall-clock with the GPU fully drained. Without that step the first benchmark timed how fast frames were queued and read about ten times too fast.</p></article>
-          <article data-reveal><span class="num">02</span><h3>Grain is not error</h3><p>Flying the same camera path twice with different random numbers separates noise from blur. Fixing grain at its sources instead of blurring it took the gold from 23 to 9 and the mirror ball from 55 to 3, in thousandths of full brightness.</p></article>
-          <article data-reveal><span class="num">03</span><h3>One bolt is one sample</h3><p>Numbers that looked settled at 5% became 25% when the lightning schedule changed, and a 1,536-sample reference confirmed the cache was wrong. Telling it how much cloud lies between a point and the bolt brought six moments back to 5.4–8.2%.</p></article>
+          <article data-reveal><span class="num">01</span><h3>Frame times</h3><p>Frame times are wall-clock times taken after the GPU has finished all queued work. The first version of the benchmark skipped that wait and reported times about ten times too short.</p></article>
+          <article data-reveal><span class="num">02</span><h3>Noise</h3><p>Noise is measured separately from error by rendering the same camera path twice with different random seeds and comparing the frames. With this test, noise on the gold sculpture went from 23 to 9 and on the mirror ball from 55 to 3 (thousandths of full brightness).</p></article>
+          <article data-reveal><span class="num">03</span><h3>Lightning</h3><p>The error depends on which bolts are measured. After the lightning schedule was changed, an error of about 5% rose to 25%, and a 1,536-sample reference showed the cache was at fault. Adding the amount of cloud between a point and the bolt as a cache input brought the error at six moments to 5.4–8.2%.</p></article>
       </div>
     </section>
   </main>
