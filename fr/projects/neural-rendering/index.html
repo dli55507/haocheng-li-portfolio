@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rendu neuronal — Haocheng Li</title>
+  <meta name="description" content="Démos de rendu neuronal en temps réel en Python et Slang : cache de radiance neuronal, matériaux appris et tempête en mer éclairée par la foudre." />
+  <meta property="og:image" content="https://lihaocheng.me/og.png" />
+  <link rel="icon" href="../../../favicon.svg" />
+  <link rel="stylesheet" href="../../../styles.css" />
+  <script src="../../../site.js" defer></script>
+</head>
+<body>
+  <header class="nav">
+    <div class="shell">
+      <a class="wordmark" href="../../index.html" aria-label="Retour au portfolio"><span class="mark">HL</span><span class="name">Haocheng Li</span></a>
+      <div class="navRight">
+        <nav class="navLinks" aria-label="Projet"><a href="../../index.html#games">← Tous les projets</a></nav>
+        <details class="lang">
+          <summary aria-label="Langue">FR</summary>
+          <ul>
+            <li><a href="../../../projects/neural-rendering/index.html" hreflang="en" lang="en">English</a></li>
+            <li><a href="../../../zh/projects/neural-rendering/index.html" hreflang="zh" lang="zh">中文</a></li>
+            <li><a href="../../../ja/projects/neural-rendering/index.html" hreflang="ja" lang="ja">日本語</a></li>
+            <li><a href="../../../ko/projects/neural-rendering/index.html" hreflang="ko" lang="ko">한국어</a></li>
+            <li><a href="index.html" hreflang="fr" lang="fr" aria-current="true">Français</a></li>
+          </ul>
+        </details>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <header class="detailHero shell">
+      <p class="eyebrow" data-reveal>Rendu temps réel · R&amp;D indépendante</p>
+      <h1 data-reveal>Rendu neuronal en temps réel</h1>
+      <p class="lede" data-reveal>Une série de démos autonomes en temps réel, écrites en Python et en Slang. De petits réseaux de neurones, entraînés pendant que la scène tourne, remplacent la partie la plus coûteuse du transport de la lumière : la lumière indirecte d’une salle en path tracing, des matériaux qu’il faut simuler, et la lumière qui se diffuse une centaine de fois dans des nuages d’orage.</p>
+      <div class="heroActions" data-reveal>
+        <a class="btn primary" href="#storm">Voir la tempête ↓</a>
+        <a class="btn" href="#demos">Les démos précédentes ↓</a>
+      </div>
+    </header>
+
+    <section class="shell" style="padding-top:0">
+      <figure style="margin:0" data-reveal>
+        <div class="frame"><video data-autoplay muted loop playsinline preload="metadata" poster="../../../media/neural-rendering/storm-above-poster.jpg" aria-label="Une tempête en mer vue d’en haut : la foudre éclaire les nuages de l’intérieur pendant que le faisceau du phare balaie l’eau"><source src="../../../media/neural-rendering/storm-above.mp4" type="video/mp4" /></video></div>
+        <figcaption class="caption">Tempête en mer, en direct à environ 70 images par seconde en 1600×900 sur une RTX 4070 Ti. Au-delà de la première diffusion, la lumière dans les nuages vient d’un cache neuronal.</figcaption>
+      </figure>
+    </section>
+
+    <section class="shell split">
+      <div data-reveal>
+        <p class="eyebrow">L’idée</p>
+        <h2>Tracer le premier rebond. Apprendre le reste.</h2>
+      </div>
+      <div class="prose" data-reveal>
+        <p>Ce qui rend le rendu en temps réel coûteux, c’est la lumière qui rebondit de nombreuses fois. Un path tracer suit chaque rebond ; dans un nuage, cela représente une centaine de changements de direction par rayon, et l’image reste granuleuse après des centaines d’échantillons.</p>
+        <p>Chaque démo ne suit un rayon que jusqu’à son premier impact ou sa première diffusion, y calcule exactement la lumière directe, puis demande tout le reste à un petit réseau. Ce réseau est une grille de caractéristiques suivie d’un minuscule MLP, entraîné en ligne dans le shader avec une rétropropagation écrite à la main : il suit donc les lumières, les nuages et la caméra quand ils bougent.</p>
+        <p>Chaque résultat est mesuré par rapport à une référence entièrement calculée en path tracing sur la même image, et les limites sont notées à côté des chiffres.</p>
+        <dl class="specs">
+          <div><dt>Outils</dt><dd>Python / Slang (slangpy)</dd></div>
+          <div><dt>Backends</dt><dd>Direct3D 12 / Vulkan</dd></div>
+          <div><dt>Matériel</dt><dd>RTX 4070 Ti, ray tracing matériel</dd></div>
+          <div><dt>Réseaux</dt><dd>Grille de caractéristiques + petit MLP, entraînés en direct</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section id="storm" class="systems">
+      <div class="shell">
+        <div class="sectionHead" data-reveal>
+          <div>
+            <p class="eyebrow">Vitrine</p>
+            <h2>Tempête en mer</h2>
+          </div>
+        </div>
+        <figure style="margin:0 0 72px" data-reveal>
+          <div class="frame"><video data-autoplay muted loop playsinline controls preload="metadata" poster="../../../media/neural-rendering/storm-compare-poster.jpg" aria-label="Côte à côte : la même tempête sans le cache neuronal et avec"><source src="../../../media/neural-rendering/storm-compare.mp4" type="video/mp4" /></video></div>
+          <figcaption class="caption">La même tempête et les mêmes éclairs. À gauche : première diffusion seule, 2,3 ms par image. À droite : avec le cache neuronal, 3,8 ms par image. La vidéo a du son.</figcaption>
+        </figure>
+
+        <div class="split" style="margin-bottom:40px">
+          <div data-reveal>
+            <p class="eyebrow">Lumière volumétrique</p>
+            <h2>Des nuages éclairés de l’intérieur</h2>
+          </div>
+          <div class="prose" data-reveal>
+        <p>Un nuage diffuse la lumière sans l’absorber : la lumière qui entre dans un nuage d’orage change de direction des dizaines, voire des centaines de fois avant d’en sortir. La vue avec cache suit chaque rayon jusqu’à sa première diffusion, ajoute la lumière arrivant directement de la lune, du ciel et des éclairs, puis demande à un réseau à grille de hachage tout ce qui a été diffusé plus d’une fois.</p>
+        <p>En 1280×720, cela prend <strong>3,8 ms par image</strong>, contre 111 ms pour un seul échantillon de référence, avec un écart de <strong>6,1 %</strong> par rapport à une référence de 192 échantillons sur le ciel et les nuages (5,4 à 8,2 % sur six éclairs différents). Sans le cache, les nuages ne montrent que 20 à 50 % de la lumière attendue.</p>
+        <p>Le réseau ne sert que pour les nuages. La mer est un champ de hauteur fait de 30 trains de vagues, l’île et le phare sont un champ de distance, et leur éclairage est une lumière directe ordinaire.</p>
+          </div>
+        </div>
+        <figure style="margin:0 0 72px" data-reveal>
+          <div class="frame"><img src="../../../media/neural-rendering/storm-three-way.jpg" alt="Le même instant figé rendu de trois façons : première diffusion seule, cache neuronal et référence complète" loading="lazy" /></div>
+          <figcaption class="caption">Un éclair figé, rendu de trois façons : première diffusion seule, cache neuronal, et la référence qui suit chaque diffusion.</figcaption>
+        </figure>
+
+        <div class="sectionHead" data-reveal>
+          <div>
+            <p class="eyebrow">La foudre</p>
+            <h2>Un éclair sans bruit ni retard</h2>
+          </div>
+        </div>
+        <div class="features">
+          <article data-reveal><span class="num">01</span><h3>Une image par source de lumière</h3><p>Chaque image est rendue séparément par source : la lumière stable, la lampe du phare, et une image par éclair à pleine intensité, chacune avec sa propre moyenne glissante. L’image finale est leur somme, où les éclairs sont multipliés par leur intensité de l’instant : un éclair peut donc clignoter librement sans traînée.</p></article>
+          <article data-reveal><span class="num">02</span><h3>Les éclairs sont planifiés</h3><p>La tempête planifie toujours quatre éclairs à l’avance. Le cache apprend chacun d’eux deux à neuf secondes avant qu’il ne frappe, avec des entrées supplémentaires pour la direction de l’éclair, sa distance et la quantité de nuage entre les deux : la première image du flash est déjà propre.</p></article>
+          <article data-reveal><span class="num">03</span><h3>La luminosité, pas la couleur</h3><p>Le cache stocke le clair de lune, la lumière du ciel et celle des éclairs sous forme de simples luminosités ; les couleurs connues sont appliquées ensuite, et l’atténuation de l’éclair avec la distance est retirée au préalable. Stocker directement les couleurs donnait des taches roses et vertes dans les nuages fins.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="shell">
+      <div class="gallery">
+        <figure data-reveal>
+          <div class="frame"><img src="../../../media/neural-rendering/storm-strike.jpg" alt="La foudre frappe la mer à côté de l’île du phare" loading="lazy" /></div>
+          <figcaption><strong>Un éclair, vu depuis l’eau</strong><span>Un éclair qui touche la mer éclaire en même temps la base des nuages, la houle et l’île.</span></figcaption>
+        </figure>
+        <figure data-reveal>
+          <div class="frame"><img src="../../../media/neural-rendering/storm-above.jpg" alt="La tempête vue d’en haut, le faisceau du phare croisant les vagues" loading="lazy" /></div>
+          <figcaption><strong>Vue d’en haut</strong><span>L’un des trois points de vue. Le faisceau du phare traverse la pluie et la brume.</span></figcaption>
+        </figure>
+        <figure data-reveal>
+          <div class="frame"><img src="../../../media/neural-rendering/storm-inside.jpg" alt="Des nuages d’orage illuminés par un éclair caché à l’intérieur" loading="lazy" /></div>
+          <figcaption><strong>Un éclair dans les nuages</strong><span>Les éclairs qui n’atteignent pas la mer éclairent le nuage de l’intérieur. Chaque éclair part d’un endroit où il y a réellement du nuage.</span></figcaption>
+        </figure>
+        <figure data-reveal>
+          <div class="frame"><img src="../../../media/neural-rendering/storm-lighthouse.jpg" alt="Le phare et sa maison éclairée vus depuis le rivage" loading="lazy" /></div>
+          <figcaption><strong>Au pied du phare</strong><span>Entre deux éclairs : des fenêtres éclairées, une lampe sur le rivage et le clair de lune sur le bord des nuages.</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="demos" class="systems">
+      <div class="shell">
+        <div class="sectionHead" data-reveal>
+          <div>
+            <p class="eyebrow">Avant la tempête</p>
+            <h2>Quatre démos pour y arriver</h2>
+          </div>
+        </div>
+        <div class="gallery wide">
+          <figure data-reveal>
+            <div class="frame"><img src="../../../media/neural-rendering/hall-compare.jpg" alt="Six vues de la salle comparant le path tracing avec et sans le cache neuronal" loading="lazy" /></div>
+            <figcaption><strong>01 · Cache de radiance neuronal</strong><span>Une salle en path tracing, avec le soleil à travers des vitraux, une sculpture dorée et une boule miroir. Caméra en mouvement et un échantillon par image, un rebond plus le cache donne 4,0 % d’écart avec la référence, contre 18 % pour un path tracing à deux rebonds. Si l’on efface le réseau, l’éclairage se reconstruit depuis le noir en une seconde environ.</span></figcaption>
+          </figure>
+          <figure data-reveal>
+            <div class="frame"><img src="../../../media/neural-rendering/materials.jpg" alt="Six sphères de matériaux rendues par la référence et par le réseau, avec leur différence" loading="lazy" /></div>
+            <figcaption><strong>02 · Matériaux neuronaux</strong><span>Un seul réseau de 2 851 poids, plus une petite texture apprise par matériau, imite six matériaux. Pour le jade, qu’il faut simuler, une référence propre prend 34,5 ms et le réseau 0,28 ms sur les cœurs tensoriels, soit environ 120 fois moins. Pour les cinq matériaux qui ont une formule, le réseau n’est pas plus rapide dans un shader ordinaire, et la documentation le dit.</span></figcaption>
+          </figure>
+          <figure data-reveal>
+            <div class="frame"><img src="../../../media/neural-rendering/combined-materials.jpg" alt="La sculpture en nœud dans la salle, en six matériaux appris" loading="lazy" /></div>
+            <figcaption><strong>03 · Les deux ensemble</strong><span>La sculpture peut porter n’importe lequel des matériaux appris dans la salle en path tracing. Deux réseaux travaillent sur chacun de ses pixels : l’un dit comment le matériau répond à la lumière, l’autre quelle lumière arrive. Le résultat est à 1,3–4,5 % d’une référence entièrement calculée en path tracing.</span></figcaption>
+          </figure>
+          <figure data-reveal>
+            <div class="frame"><img src="../../../media/neural-rendering/cloud-compare.jpg" alt="Un nuage rendu avec un échantillon de référence, une image du cache neuronal et 600 échantillons de référence" loading="lazy" /></div>
+            <figcaption><strong>04 · La lumière à l’intérieur des choses</strong><span>Un nuage qui dérive, et le Stanford Dragon sculpté en jade. La référence suit de 86 à 121 changements de direction par rayon. La vue avec cache du nuage prend 6,5 ms par image, contre 366 ms pour un échantillon de référence, et son image stabilisée est à 6,5 % de la référence.</span></figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="shell">
+      <div class="sectionHead" data-reveal>
+        <div>
+          <p class="eyebrow">Méthode</p>
+          <h2>Mesuré, pas estimé à l’œil</h2>
+        </div>
+      </div>
+      <div class="features">
+          <article data-reveal><span class="num">01</span><h3>Chronométrer le GPU, pas la file d’attente</h3><p>Les temps par image sont mesurés à l’horloge, une fois le GPU entièrement vidé. Sans cette étape, le premier benchmark mesurait la vitesse de mise en file des images et donnait des temps environ dix fois trop courts.</p></article>
+          <article data-reveal><span class="num">02</span><h3>Le grain n’est pas l’erreur</h3><p>Parcourir deux fois la même trajectoire de caméra avec des nombres aléatoires différents sépare le bruit du flou. Traiter le grain à la source plutôt que de le flouter a fait passer l’or de 23 à 9 et la boule miroir de 55 à 3, en millièmes de la pleine luminosité.</p></article>
+          <article data-reveal><span class="num">03</span><h3>Un éclair, c’est un seul échantillon</h3><p>Des chiffres qui semblaient stables à 5 % sont passés à 25 % quand le calendrier des éclairs a changé, et une référence de 1 536 échantillons a confirmé que le cache se trompait. Lui indiquer la quantité de nuage entre un point et l’éclair a ramené six instants à 5,4–8,2 %.</p></article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="shell">
+      <span>Rendu neuronal</span>
+      <a href="../../index.html#games">← Retour à tous les projets</a>
+      <a href="https://www.linkedin.com/in/haochl5/" target="_blank" rel="noreferrer">LinkedIn ↗</a>
+    </div>
+  </footer>
+</body>
+</html>

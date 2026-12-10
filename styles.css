@@ -176,7 +176,7 @@ section { padding: 88px 0; }
 
 /* ---------- Project cards ---------- */
 
-.projects { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.projects { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
 
 .card {
   display: flex; flex-direction: column;
@@ -329,6 +329,9 @@ section { padding: 88px 0; }
 .gallery figcaption { margin-top: 12px; }
 .gallery figcaption strong { display: block; font-size: 17px; }
 .gallery figcaption span { color: var(--text-2); font-size: 15px; }
+/* Wide comparison strips: one per row so their labels stay readable. */
+.gallery.wide { grid-template-columns: 1fr; gap: 48px; }
+.gallery.wide figcaption span { display: block; max-width: 760px; }
 
 /* ---------- Reveal on scroll ---------- */
 
